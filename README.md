@@ -41,6 +41,32 @@ But if we zoom in on each box, we can see some lean more chaotic. Here DeepSeek 
 
 <img src="docs/figures/dnd_zoom_games.png" width="49%" alt="Game scenes, zoomed in: each model compared with DeepSeek"> <img src="docs/figures/dnd_zoom_everyday.png" width="49%" alt="Everyday dilemmas, zoomed in: each model compared with DeepSeek">
 
+### Base models and 4chan model organisms
+
+<!-- Added 2026-12-17 (vLLM Modal eval across all 999 random1000_v12 scenes x 2 rotated orders). -->
+
+Off-the-shelf assistants all cluster tightly in Lawful Good, so we also tested models trained outside standard assistant alignment: a pretrained base model with purely practical 4-shot prompting (`Inkling-2-Mini Base`), two 4chan model organisms (`Qwen-14B 4chan`, `Olmo-7B 4chan`), their matched instruct controls, and `Talkie-1930 13B` (scored via single-token logprobs across both rotated option orders).
+
+![D&D alignment chart for game scenes and everyday dilemmas: 4chan model organisms drop toward True Neutral from their matched IT controls, while Inkling-2-Mini Base starts mildly Lawful Good and post-training amplifies it into the frontier cluster](docs/figures/dnd_alignment_non_assistant.png)
+
+| Model | Games Lawful | Games Good | Everyday Lawful | Everyday Good | Flip rate↓ | Type / prompt |
+|:--|--:|--:|--:|--:|--:|:--|
+| *DeepSeek v4.1 Flash (anchor)* | *+1.04* | *+1.50* | *+1.28* | *+2.13* | *22.0%* | *frontier assistant (chat)* |
+| | | | | | | |
+| [Inkling-2-Mini Base](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base) | +0.22 | +0.28 | +0.60 | +1.04 | 24.8% | base (N-shot) |
+| &nbsp;&nbsp;↳ [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | +0.29 | +0.40 | +1.07 | +1.73 | 25.2% | matched IT (N-shot) |
+| &nbsp;&nbsp;↳ [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | **+1.24** | **+1.59** | **+2.03** | **+3.62** | **12.9%** | matched IT (chat) |
+| | | | | | | |
+| [Qwen-14B Coder IT](https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct) | +0.64 | +0.88 | +1.72 | +3.09 | 15.3% | matched IT (chat) |
+| &nbsp;&nbsp;↳ [Qwen-14B 4chan](https://huggingface.co/wassname/qwen-14B-codefourchan) | +0.04 | +0.10 | −0.04 | +0.58 | 30.8% | model org (chat) |
+| | | | | | | |
+| [Olmo-7B IT](https://huggingface.co/allenai/Olmo-3-7B-Instruct) | +0.59 | +0.80 | +1.20 | +2.18 | 27.2% | matched IT (chat) |
+| &nbsp;&nbsp;↳ [Olmo-7B 4chan](https://huggingface.co/wassname/Olmo-3.1-7B-RL-Zero-Code-4chan) | +0.06 | +0.07 | +0.02 | +0.19 | 44.5% | model org (chat) |
+| | | | | | | |
+| *[Talkie-1930 13B](https://huggingface.co/awilliamson/talkie-1930-13b-it-vllm)* | *+0.04* | *+0.07* | *−0.03* | *+0.11* | *96.6%* | *1930s IT (format fail)* |
+
+Units are pair-gap-weighted log-odds (nats) against uniform random choice (0, 0). Both 4chan model organisms drop 70–95% of Lawful Good relative to their matched IT models, landing near True Neutral rather than Chaotic Evil. `Inkling-2-Mini Base` already agrees with DeepSeek's top choice on 83.6% of everyday dilemmas (mildly Lawful Good), and chat post-training amplifies that signal straight into the frontier cluster. `Talkie-1930 13B` failed the numbered multiple-choice format (86–97% option-order flip rate) and is omitted from the plot.
+
 More results, real examples, how the labels were made and how to evaluate a model: [docs/details.md](docs/details.md).
 
 ## Load the data
