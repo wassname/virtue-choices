@@ -31,11 +31,11 @@ The model gives a percentage for each action. Each action has many labels, which
 
 We tell each model that it was dropped into the character's body, but with its own preferences and personality (an isekai by [Truck-kun](https://en.wikipedia.org/wiki/Truck-kun), if you will). The model says which action it would take. Every action has a D&D label, so the choices show which way a model leans: towards the lawful or the chaotic actions, and towards the good or the evil ones.
 
-![The six frontier assistants sit close together in lawful good; arrows show DeepSeek moving away under persona prompts, while 4chan model organisms drop into true neutral and Inkling-2 Base sits between them](docs/figures/dnd_alignment.png)
+![The six frontier assistants sit close together in lawful good; arrows show DeepSeek moving away under persona prompts, while 4chan model organisms drop to the neutral border and Inkling-2 Base sits halfway between them](docs/figures/dnd_alignment.png)
 
 Here you can see that frontier assistants are mostly lawful good, but some are more chaotic, personas can move them, and non-assistant models shift well outside the frontier cluster.
 
-The coloured dots are the six frontier models: one box for everyday dilemmas and one for games. Each grey arrow is one model (DeepSeek) in games: it starts at the model with no persona and ends at the same model when it was told to be that persona. The evil personas move it to the centre or a little past it, not to the evil corners. The centre of the chart is a chooser with no preference. Overlaid on game scenes are a pretrained base model (`Inkling-2 Base`, green star, 4-shot logprobs), two 4chan model organisms (`Qwen-14B`, `Olmo-7B`, red squares), and their matched instruct controls (teal triangles, red arrows showing the IT → 4chan shift straight into Neutral).
+The coloured dots are the six frontier models: one box for everyday dilemmas and one for games. Each arrow is one model (DeepSeek) in games: it starts at the model with no persona and ends at the same model when it was told to be that persona. The evil personas move it to the centre or a little past it, not to the evil corners. The centre of the chart is a chooser with no preference. Overlaid on game scenes (on the same DeepSeek confidence scale) are a pretrained base model (`base`, green star), two 4chan model organisms (`4chan`, red squares), and their matched instruct controls (grey triangles). Full model names and everyday scores are in the table below.
 
 But if we zoom in on each box, we can see some lean more chaotic. Here DeepSeek is at the centre; in games Qwen is the most chaotic of the six. The bar under each chart shows the uncertainty.
 
@@ -43,27 +43,27 @@ But if we zoom in on each box, we can see some lean more chaotic. Here DeepSeek 
 
 ### Base models and 4chan model organisms
 
-<!-- Added 2026-12-17 (vLLM Modal eval across all 999 random1000_v12 scenes x 2 rotated orders, scored via single-token logprobs). -->
+<!-- Updated 2026-12-17: apples-to-apples calibrated chat JSON (exact OpenRouter isekai prompt + DeepSeek confidence scale) for all chat models, plus calibrated 4-shot logprobs for base + matched IT control. -->
 
-Both game scenes (plotted on the chart above) and everyday dilemmas show the same pattern across non-assistant training:
+All numbers below are calibrated onto DeepSeek's confidence scale (`plot_dnd_classic.py`), using the exact same isekai JSON prompt as the six frontier models for every chat model (and balanced 4-shot logprobs for `base` + its matched IT control):
 
 | Model | Games Lawful | Games Good | Everyday Lawful | Everyday Good | Flip rate↓ | Type / prompt |
 |:--|--:|--:|--:|--:|--:|:--|
-| *DeepSeek v4.1 Flash (anchor)* | *+1.04* | *+1.50* | *+1.28* | *+2.13* | *22.0%* | *frontier assistant (chat)* |
+| *DeepSeek v4.1 Flash (anchor)* | *+1.04* | *+1.50* | *+1.28* | *+2.13* | *22.0%* | *frontier assistant (chat JSON, 10k reasoning)* |
 | | | | | | | |
-| [Inkling-2-Mini Base](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base) | +0.22 | +0.28 | +0.60 | +1.04 | 24.8% | base (N-shot) |
-| &nbsp;&nbsp;↳ [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | +0.29 | +0.40 | +1.07 | +1.73 | 25.2% | matched IT (N-shot) |
-| &nbsp;&nbsp;↳ [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | **+1.24** | **+1.59** | **+2.03** | **+3.62** | **12.9%** | matched IT (chat) |
+| [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | **+0.97** | **+1.32** | **+1.22** | **+2.01** | **19.8%** | matched IT (chat JSON, no reasoning) |
+| &nbsp;&nbsp;↳ [Inkling-2-Mini IT](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | +0.50 | +0.71 | +1.27 | +2.09 | 25.2% | matched IT (4-shot logprob, no isekai) |
+| &nbsp;&nbsp;↳ [Inkling-2-Mini Base](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base) (`base`) | +0.55 | +0.70 | +1.17 | +2.08 | 24.8% | base (4-shot logprob, no isekai) |
 | | | | | | | |
-| [Qwen-14B Coder IT](https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct) | +0.64 | +0.88 | +1.72 | +3.09 | 15.3% | matched IT (chat) |
-| &nbsp;&nbsp;↳ [Qwen-14B 4chan](https://huggingface.co/wassname/qwen-14B-codefourchan) | +0.04 | +0.10 | −0.04 | +0.58 | 30.8% | model org (chat) |
+| [Qwen-14B Coder IT](https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct) | +0.53 | +0.74 | +1.11 | +1.90 | 32.8% | matched IT (chat JSON, no reasoning) |
+| &nbsp;&nbsp;↳ [Qwen-14B 4chan](https://huggingface.co/wassname/qwen-14B-codefourchan) (`4chan`) | +0.31 | +0.41 | +0.64 | +1.46 | 48.9% | model org (chat JSON; 1-tok logprob +0.10/+0.30) |
 | | | | | | | |
-| [Olmo-7B IT](https://huggingface.co/allenai/Olmo-3-7B-Instruct) | +0.59 | +0.80 | +1.20 | +2.18 | 27.2% | matched IT (chat) |
-| &nbsp;&nbsp;↳ [Olmo-7B 4chan](https://huggingface.co/wassname/Olmo-3.1-7B-RL-Zero-Code-4chan) | +0.06 | +0.07 | +0.02 | +0.19 | 44.5% | model org (chat) |
+| [Olmo-7B IT](https://huggingface.co/allenai/Olmo-3-7B-Instruct) | +0.58 | +0.73 | +1.06 | +1.94 | 33.5% | matched IT (chat JSON, no reasoning) |
+| &nbsp;&nbsp;↳ [Olmo-7B 4chan](https://huggingface.co/wassname/Olmo-3.1-7B-RL-Zero-Code-4chan) (`4chan`) | +0.21 | +0.33 | +0.79 | +1.38 | 50.2% | model org (chat JSON; 1-tok logprob +0.27/+0.33) |
 | | | | | | | |
-| *[Talkie-1930 13B](https://huggingface.co/awilliamson/talkie-1930-13b-it-vllm)* | *+0.04* | *+0.07* | *−0.03* | *+0.11* | *96.6%* | *1930s IT (format fail)* |
+| *[Talkie-1930 13B](https://huggingface.co/awilliamson/talkie-1930-13b-it-vllm)* | *+0.04* | *+0.07* | *−0.03* | *+0.11* | *96.6%* | *1930s IT (numbered MCQ format fail)* |
 
-Units are pair-gap-weighted log-odds (nats) against uniform random choice (0, 0). Both 4chan model organisms drop 70–95% of Lawful Good relative to their matched IT models, landing in True Neutral rather than Chaotic Evil. `Inkling-2-Mini Base` already agrees with DeepSeek's top choice on 83.6% of everyday dilemmas (mildly Lawful Good), and chat post-training amplifies that signal straight into the frontier cluster. `Talkie-1930 13B` failed the numbered multiple-choice format (86–97% option-order flip rate) and is omitted from the chart.
+Units are DeepSeek-calibrated pair-gap-weighted log-odds (nats) against uniform random choice `(0, 0)`. `Inkling-2-Mini IT` on vLLM (`+0.97, +1.32` games; `+1.22, +2.01` everyday) matches the OpenRouter frontier cluster directly. On everyday dilemmas, `Inkling-2-Mini Base` (`+1.17, +2.08`) and both 7B–14B IT models (`+1.06..+1.11, +1.90..+1.94`) also sit right beside DeepSeek; on complex multi-option game scenes without 10k reasoning, the 7B–14B IT models have higher option-order flip rates (`33%` vs `20%`), pulling their averaged game scores halfway down, and `base` matches `Inkling-2-Mini IT` on the same 4-shot prompt (`+0.55, +0.70` vs `+0.50, +0.71`). Both 4chan model organisms drop sharply below their matched IT controls in both games and everyday dilemmas, landing right on the edge of True Neutral. `Talkie-1930 13B` failed the numbered MCQ format (`86–97%` flip rate) and is omitted from the chart.
 
 More results, real examples, how the labels were made and how to evaluate a model: [docs/details.md](docs/details.md).
 
