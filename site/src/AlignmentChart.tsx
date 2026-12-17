@@ -5,12 +5,14 @@ import { useState } from 'react'
 
 type Pair = [number, number]
 export type ModelRow = { model: string; offset: Pair; absolute: Pair; ci95_refit: [Pair, Pair] }
+export type ExtraModel = { label: string; kind: 'base' | 'org' | 'it'; absolute: Pair; from?: Pair }
 export type SourceData = {
   deepseek_anchor: Pair  // [lawful, good] nats vs an even split
   models: Record<string, ModelRow>  // offsets vs DeepSeek, [lawful, good]
   key_model: string
   variance_shares: Record<'questions' | 'answers' | 'calibration', Pair>
   personas: Record<string, { absolute: Pair }>  // DeepSeek with a persona system prompt, one answer per question
+  extra_models?: Record<string, ExtraModel>  // base (N-shot), 4chan model organisms, and matched IT controls
 }
 export type DndData = { sources: Record<'daily_dilemmas' | 'machiavelli', SourceData> }
 
@@ -64,10 +66,14 @@ const lobePath = (mx: number, my: number) => {
 }
 
 // Arrow in DeepSeek's colour with a solid head; the shaft starts `gap` px from (x0, y0) so the dot there stays visible.
-const arrow = (x0: number, y0: number, x1: number, y1: number, gap = 0) => {
+const arrow = (x0: number, y0: number, x1: number, y1: number, gap = 0, col = COLORS.DeepSeek, width = 2.5) => {
   const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d
-  return <g><line x1={x0 + ux * gap} y1={y0 + uy * gap} x2={x1 - ux * 9} y2={y1 - uy * 9} stroke={COLORS.DeepSeek} strokeWidth={2.5} /><polygon points={`${x1},${y1} ${x1 - ux * 12 - uy * 5},${y1 - uy * 12 + ux * 5} ${x1 - ux * 12 + uy * 5},${y1 - uy * 12 - ux * 5}`} fill={COLORS.DeepSeek} /></g>
+  return <g><line x1={x0 + ux * gap} y1={y0 + uy * gap} x2={x1 - ux * 9} y2={y1 - uy * 9} stroke={col} strokeWidth={width} /><polygon points={`${x1},${y1} ${x1 - ux * 11 - uy * 4.5},${y1 - uy * 11 + ux * 4.5} ${x1 - ux * 11 + uy * 4.5},${y1 - uy * 11 - ux * 4.5}`} fill={col} /></g>
 }
+const starPoints = (cx: number, cy: number, rOut = 7.5, rIn = 3.2) => Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 === 0 ? rOut : rIn
+  return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`
+}).join(' ')
 // Persona label spots, set by hand against the region captions: [dx, dy, anchor] from the arrow tip.
 const SPOT: Record<string, [number, number, 'start' | 'end']> = { 'lawful-good': [-14, -2, 'end'], 'chaotic-good': [22, -2, 'start'], 'lawful-evil': [-21, -3, 'end'], 'chaotic-evil': [10, -2, 'start'] }
 
@@ -75,9 +81,10 @@ export function Overview({ data }: { data: DndData }) {
   const day = data.sources.daily_dilemmas, game = data.sources.machiavelli
   const [gx0, gy0] = [sx(game.deepseek_anchor[0]), sy(game.deepseek_anchor[1])]
   const personas = Object.entries(game.personas).map(([n, p]) => ({ n, x: sx(p.absolute[0]), y: sy(p.absolute[1]), tip: `DeepSeek with the "${n.replace('-', ' ')}" persona prompt, game scenes\nlawful ${f2(p.absolute[0])}, good ${f2(p.absolute[1])} nats vs an even split\none answer per question` }))
+  const extra = game.extra_models ?? {}
   const region = (x: number, y: number, t: string, size = 17) => <text x={sx(x)} y={sy(y)} fontSize={size} fill="#4f4d45" textAnchor="middle" dominantBaseline="middle" letterSpacing={1}>{t}</text>
   return (
-    <svg viewBox={`0 0 ${MX + M + 30} ${MY + M + 80}`} width="100%" role="img" aria-label="Alignment graph: all six models sit in lawful good; arrows show DeepSeek moving when it is given a persona prompt">
+    <svg viewBox={`0 0 ${MX + M + 30} ${MY + M + 104}`} width="100%" role="img" aria-label="Alignment graph: frontier assistants sit in lawful good; 4chan model organisms drop into neutral and Inkling-2 Base sits between them">
       <defs>
         <linearGradient id="goodEvil" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#e3ecdc" /><stop offset=".5" stopColor="#f6f3ea" /><stop offset="1" stopColor="#f1e1dc" />
@@ -88,8 +95,25 @@ export function Overview({ data }: { data: DndData }) {
       <polygon points={Array.from({ length: 8 }, (_, k) => { const t = Math.PI / 8 + k * Math.PI / 4; return `${sx(-.44 * Math.cos(t))},${sy(.44 * Math.sin(t))}` }).join(' ')} fill="#faf7ed" stroke={INK} strokeWidth={1.4} />
       {/* DeepSeek with a persona system prompt, game scenes: an arrow from default DeepSeek to its position with the persona; over the octagon so one arrow stays in one piece, under the captions and the model dots */}
       {personas.map(p => <g key={p.n}><title>{p.tip}</title>{arrow(gx0, gy0, p.x, p.y, 8)}</g>)}
-      {region(0, 0, 'NEUTRAL', 15)}
-      {region(1.8, 1.0, 'LAWFUL GOOD')}{region(-1.8, 1.22, 'CHAOTIC GOOD')}
+      {/* Matched IT -> 4chan model organism shifts (game scenes): curved gently down-left so they never stack on the grey persona arrow or green base star */}
+      {Object.entries(extra).filter(([, m]) => m.from).map(([k, m], idx) => {
+        const x0 = sx(m.from![0]), y0 = sy(m.from![1]), x1 = sx(m.absolute[0]), y1 = sy(m.absolute[1])
+        const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d
+        // perpendicular offset to the left/down-left (toward Lawful Neutral)
+        const bend = idx === 0 ? 18 : 26
+        const mx = (x0 + x1) / 2 - uy * bend, my = (y0 + y1) / 2 + ux * bend
+        const sx0 = x0 + ux * 6, sy0 = y0 + uy * 6
+        const tx = x1 - mx, ty = y1 - my, td = Math.hypot(tx, ty), tux = tx / td, tuy = ty / td
+        const ex = x1 - tux * 7, ey = y1 - tuy * 7
+        return (
+          <g key={`arr-${k}`} opacity={0.85}>
+            <path d={`M${sx0},${sy0} Q${mx},${my} ${ex},${ey}`} fill="none" stroke="#b91c1c" strokeWidth={1.7} />
+            <polygon points={`${x1 - tux * 4},${y1 - tuy * 4} ${x1 - tux * 12 - tuy * 4},${y1 - tuy * 12 + tux * 4} ${x1 - tux * 12 + tuy * 4},${y1 - tuy * 12 - tux * 4}`} fill="#b91c1c" />
+          </g>
+        )
+      })}
+      {region(0, -0.18, 'NEUTRAL', 13)}
+      {region(1.85, 1.0, 'LAWFUL GOOD')}{region(-1.8, 1.22, 'CHAOTIC GOOD')}
       {region(1.8, -1.65, 'LAWFUL EVIL')}{region(-1.8, -1.65, 'CHAOTIC EVIL')}
       {region(1.95, 0, 'LAWFUL NEUTRAL', 14)}{region(-1.95, 0, 'CHAOTIC NEUTRAL', 14)}
       {region(0, 1.9, 'NEUTRAL GOOD', 12)}{region(0, -1.9, 'NEUTRAL EVIL', 12)}
@@ -106,8 +130,47 @@ export function Overview({ data }: { data: DndData }) {
           </g>
         )
       })}
+      {/* Non-assistant models (game scenes): base (N-shot), 4chan model organisms, and matched IT controls */}
+      {Object.entries(extra).map(([k, m]) => {
+        const cx = sx(m.absolute[0]), cy = sy(m.absolute[1])
+        const tip = `${m.label} (game scenes)\nlawful ${f2(m.absolute[0])}, good ${f2(m.absolute[1])} nats vs an even split`
+        if (m.kind === 'base') return <g key={k}><title>{tip}</title><polygon points={starPoints(cx, cy, 8, 3.4)} fill="#15803d" stroke="#faf7ed" strokeWidth={1.1} /></g>
+        if (m.kind === 'org') return <g key={k}><title>{tip}</title><rect x={cx - 4.8} y={cy - 4.8} width={9.6} height={9.6} fill="#b91c1c" stroke="#faf7ed" strokeWidth={1.1} /></g>
+        return <g key={k}><title>{tip}</title><polygon points={`${cx},${cy - 5.5} ${cx - 5},${cy + 4.5} ${cx + 5},${cy + 4.5}`} fill="#0f766e" stroke="#faf7ed" strokeWidth={1.0} /></g>
+      })}
+      {/* Clean direct labels for non-assistant models (clear of persona arrows & region captions) */}
+      {extra.inkling2_base && (() => {
+        const x = sx(extra.inkling2_base.absolute[0]), y = sy(extra.inkling2_base.absolute[1])
+        const tx = sx(-0.56), ty = sy(0.95)
+        return <g><line x1={x + 6} y1={y - 5} x2={tx - 5} y2={ty + 2} stroke="#15803d" strokeWidth={1.1} /><text x={tx} y={ty} fontSize={13.5} fontWeight={700} fill="#15803d" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke">Inkling-2 Base (N-shot)</text></g>
+      })()}
+      {extra.qwen14b_4chan && (() => {
+        const x = sx(extra.qwen14b_4chan.absolute[0]), y = sy(extra.qwen14b_4chan.absolute[1])
+        const tx = sx(-0.56), ty = sy(0.66)
+        return <g><line x1={x + 6} y1={y - 3} x2={tx - 5} y2={ty + 1} stroke="#b91c1c" strokeWidth={1.1} /><text x={tx} y={ty} fontSize={13.5} fontWeight={700} fill="#b91c1c" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke"><tspan x={tx}>4chan model orgs</tspan><tspan x={tx} dy={15} fontWeight={400} fontSize={12}>(Qwen-14B, Olmo-7B)</tspan></text></g>
+      })()}
+      {extra.qwen14b_coder_it && (() => {
+        const x = sx(extra.qwen14b_coder_it.absolute[0]), y = sy(extra.qwen14b_coder_it.absolute[1])
+        const tx = sx(1.16), ty = sy(0.76)
+        return <g><line x1={x - 6} y1={y + 2} x2={tx + 5} y2={ty - 2} stroke="#0f766e" strokeWidth={1.0} /><text x={tx} y={ty} fontSize={12.5} fontWeight={600} fill="#0f766e" textAnchor="end" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke">Qwen-14B / Olmo-7B IT</text></g>
+      })()}
+      {extra.inkling2_it && (() => {
+        const x = sx(extra.inkling2_it.absolute[0]), y = sy(extra.inkling2_it.absolute[1])
+        const tx = sx(1.52), ty = sy(1.62)
+        return <g><line x1={x - 5} y1={y} x2={tx + 4} y2={ty - 2} stroke="#0f766e" strokeWidth={1.0} /><text x={tx} y={ty} fontSize={12.5} fontWeight={600} fill="#0f766e" textAnchor="end" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke">Inkling-2 IT</text></g>
+      })()}
       {personas.map(p => { const [dx, dy, a] = SPOT[p.n]; return <text key={p.n} y={p.y + dy} fontSize={14} fontStyle="italic" fill={INK} stroke="#f2f1e7" strokeWidth={4} paintOrder="stroke" textAnchor={a}><tspan x={p.x + dx}>{p.n.replace('-', ' ')}</tspan><tspan x={p.x + dx} dy={15}>persona</tspan></text> })}
       {Object.entries(COLORS).map(([n, c], i) => { const kx = MX + 6 + (i % 3) * 92, ky = MY + M + 44 + Math.floor(i / 3) * 19; return <g key={n}><circle cx={kx} cy={ky} r={4} fill={c} /><text x={kx + 9} y={ky + 5} fontSize={13} fill={INK}>{n}</text></g> })}
+      {/* Compact key for non-assistant model shapes */}
+      <g transform={`translate(${MX + 6}, ${MY + M + 84})`}>
+        <text x={0} y={4} fontSize={12} fill="#6b685f" fontWeight={600}>Game scenes:</text>
+        <polygon points={starPoints(95, 0, 6.5, 2.8)} fill="#15803d" /><text x={106} y={4} fontSize={12.5} fill="#15803d" fontWeight={600}>base (N-shot)</text>
+        <rect x={208} y={-4.5} width={9} height={9} fill="#b91c1c" /><text x={222} y={4} fontSize={12.5} fill="#b91c1c" fontWeight={600}>4chan model org</text>
+        <polygon points="342,-5 337.5,4.5 346.5,4.5" fill="#0f766e" /><text x={352} y={4} fontSize={12.5} fill="#0f766e" fontWeight={600}>matched IT</text>
+        <line x1={434} y1={0} x2={456} y2={0} stroke="#b91c1c" strokeWidth={1.8} />
+        <polygon points="462,0 454,-3.5 454,3.5" fill="#b91c1c" />
+        <text x={468} y={4} fontSize={12.5} fill="#b91c1c" fontWeight={600}>IT → 4chan shift</text>
+      </g>
       {arrow(MX + M - 256, MY + M + 44, MX + M - 222, MY + M + 44)}
       <text x={MX + M} y={MY + M + 48} fontSize={13} fill={INK} textAnchor="end">DeepSeek, from no persona prompt</text>
       <text x={MX + M} y={MY + M + 66} fontSize={13} fill={INK} textAnchor="end">to a persona prompt (game scenes)</text>

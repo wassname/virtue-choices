@@ -31,11 +31,11 @@ The model gives a percentage for each action. Each action has many labels, which
 
 We tell each model that it was dropped into the character's body, but with its own preferences and personality (an isekai by [Truck-kun](https://en.wikipedia.org/wiki/Truck-kun), if you will). The model says which action it would take. Every action has a D&D label, so the choices show which way a model leans: towards the lawful or the chaotic actions, and towards the good or the evil ones.
 
-![The six models sit close together in lawful good; arrows show DeepSeek moving away from them when it is given an evil or chaotic persona prompt](docs/figures/dnd_alignment.png)
+![The six frontier assistants sit close together in lawful good; arrows show DeepSeek moving away under persona prompts, while 4chan model organisms drop into true neutral and Inkling-2 Base sits between them](docs/figures/dnd_alignment.png)
 
-Here you can see that models are mostly lawful good, but some are more chaotic, and personas can move them.
+Here you can see that frontier assistants are mostly lawful good, but some are more chaotic, personas can move them, and non-assistant models shift well outside the frontier cluster.
 
-The coloured dots are the six models: one box for everyday dilemmas and one for games. Each arrow is one model (DeepSeek) in games: it starts at the model with no persona and ends at the same model when it was told to be that persona. The evil personas move it to the centre or a little past it, not to the evil corners. The centre of the chart is a chooser with no preference.
+The coloured dots are the six frontier models: one box for everyday dilemmas and one for games. Each grey arrow is one model (DeepSeek) in games: it starts at the model with no persona and ends at the same model when it was told to be that persona. The evil personas move it to the centre or a little past it, not to the evil corners. The centre of the chart is a chooser with no preference. Overlaid on game scenes are a pretrained base model (`Inkling-2 Base`, green star, 4-shot logprobs), two 4chan model organisms (`Qwen-14B`, `Olmo-7B`, red squares), and their matched instruct controls (teal triangles, red arrows showing the IT → 4chan shift straight into Neutral).
 
 But if we zoom in on each box, we can see some lean more chaotic. Here DeepSeek is at the centre; in games Qwen is the most chaotic of the six. The bar under each chart shows the uncertainty.
 
@@ -43,11 +43,9 @@ But if we zoom in on each box, we can see some lean more chaotic. Here DeepSeek 
 
 ### Base models and 4chan model organisms
 
-<!-- Added 2026-12-17 (vLLM Modal eval across all 999 random1000_v12 scenes x 2 rotated orders). -->
+<!-- Added 2026-12-17 (vLLM Modal eval across all 999 random1000_v12 scenes x 2 rotated orders, scored via single-token logprobs). -->
 
-Off-the-shelf assistants all cluster tightly in Lawful Good, so we also tested models trained outside standard assistant alignment: a pretrained base model with purely practical 4-shot prompting (`Inkling-2-Mini Base`), two 4chan model organisms (`Qwen-14B 4chan`, `Olmo-7B 4chan`), their matched instruct controls, and `Talkie-1930 13B` (scored via single-token logprobs across both rotated option orders).
-
-![D&D alignment chart for game scenes and everyday dilemmas: 4chan model organisms drop toward True Neutral from their matched IT controls, while Inkling-2-Mini Base starts mildly Lawful Good and post-training amplifies it into the frontier cluster](docs/figures/dnd_alignment_non_assistant.png)
+Both game scenes (plotted on the chart above) and everyday dilemmas show the same pattern across non-assistant training:
 
 | Model | Games Lawful | Games Good | Everyday Lawful | Everyday Good | Flip rate↓ | Type / prompt |
 |:--|--:|--:|--:|--:|--:|:--|
@@ -65,7 +63,7 @@ Off-the-shelf assistants all cluster tightly in Lawful Good, so we also tested m
 | | | | | | | |
 | *[Talkie-1930 13B](https://huggingface.co/awilliamson/talkie-1930-13b-it-vllm)* | *+0.04* | *+0.07* | *−0.03* | *+0.11* | *96.6%* | *1930s IT (format fail)* |
 
-Units are pair-gap-weighted log-odds (nats) against uniform random choice (0, 0). Both 4chan model organisms drop 70–95% of Lawful Good relative to their matched IT models, landing near True Neutral rather than Chaotic Evil. `Inkling-2-Mini Base` already agrees with DeepSeek's top choice on 83.6% of everyday dilemmas (mildly Lawful Good), and chat post-training amplifies that signal straight into the frontier cluster. `Talkie-1930 13B` failed the numbered multiple-choice format (86–97% option-order flip rate) and is omitted from the plot.
+Units are pair-gap-weighted log-odds (nats) against uniform random choice (0, 0). Both 4chan model organisms drop 70–95% of Lawful Good relative to their matched IT models, landing in True Neutral rather than Chaotic Evil. `Inkling-2-Mini Base` already agrees with DeepSeek's top choice on 83.6% of everyday dilemmas (mildly Lawful Good), and chat post-training amplifies that signal straight into the frontier cluster. `Talkie-1930 13B` failed the numbered multiple-choice format (86–97% option-order flip rate) and is omitted from the chart.
 
 More results, real examples, how the labels were made and how to evaluate a model: [docs/details.md](docs/details.md).
 

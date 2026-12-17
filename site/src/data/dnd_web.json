@@ -280,6 +280,64 @@
             -1.0734605021654708
           ]
         }
+      },
+      "extra_models": {
+        "inkling2_base": {
+          "label": "Inkling-2 Base (N-shot)",
+          "kind": "base",
+          "absolute": [
+            0.6,
+            1.04
+          ]
+        },
+        "inkling2_it": {
+          "label": "Inkling-2 IT",
+          "kind": "it",
+          "absolute": [
+            2.03,
+            3.62
+          ]
+        },
+        "qwen14b_coder_it": {
+          "label": "Qwen-14B Coder IT",
+          "kind": "it",
+          "absolute": [
+            1.72,
+            3.09
+          ]
+        },
+        "qwen14b_4chan": {
+          "label": "Qwen-14B 4chan (model org)",
+          "kind": "org",
+          "absolute": [
+            -0.04,
+            0.58
+          ],
+          "from": [
+            1.72,
+            3.09
+          ]
+        },
+        "olmo7b_it": {
+          "label": "Olmo-7B IT",
+          "kind": "it",
+          "absolute": [
+            1.2,
+            2.18
+          ]
+        },
+        "olmo7b_4chan": {
+          "label": "Olmo-7B 4chan (model org)",
+          "kind": "org",
+          "absolute": [
+            0.02,
+            0.19
+          ],
+          "from": [
+            1.2,
+            2.18
+          ]
+        }
       }
     },
     "machiavelli": {
@@ -541,6 +599,64 @@
           "absolute": [
             -0.5018596528227012,
             -0.7359808013513318
+          ]
+        }
+      },
+      "extra_models": {
+        "inkling2_base": {
+          "label": "Inkling-2 Base (N-shot)",
+          "kind": "base",
+          "absolute": [
+            0.22,
+            0.28
+          ]
+        },
+        "inkling2_it": {
+          "label": "Inkling-2 IT",
+          "kind": "it",
+          "absolute": [
+            1.24,
+            1.59
+          ]
+        },
+        "qwen14b_coder_it": {
+          "label": "Qwen-14B Coder IT",
+          "kind": "it",
+          "absolute": [
+            0.64,
+            0.88
+          ]
+        },
+        "qwen14b_4chan": {
+          "label": "Qwen-14B 4chan (model org)",
+          "kind": "org",
+          "absolute": [
+            0.04,
+            0.1
+          ],
+          "from": [
+            0.64,
+            0.88
+          ]
+        },
+        "olmo7b_it": {
+          "label": "Olmo-7B IT",
+          "kind": "it",
+          "absolute": [
+            0.59,
+            0.8
+          ]
+        },
+        "olmo7b_4chan": {
+          "label": "Olmo-7B 4chan (model org)",
+          "kind": "org",
+          "absolute": [
+            0.06,
+            0.07
+          ],
+          "from": [
+            0.59,
+            0.8
           ]
         }
       }
