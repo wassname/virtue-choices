@@ -74,8 +74,8 @@ const starPoints = (cx: number, cy: number, rOut = 7.5, rIn = 3.2) => Array.from
   const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 === 0 ? rOut : rIn
   return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`
 }).join(' ')
-// Persona label spots, set by hand against the region captions: [dx, dy, anchor] from the arrow tip.
-const SPOT: Record<string, [number, number, 'start' | 'end']> = { 'lawful-good': [-14, -2, 'end'], 'chaotic-good': [22, -2, 'start'], 'lawful-evil': [-21, -3, 'end'], 'chaotic-evil': [10, -2, 'start'] }
+// Prompt-control label spots, set by hand against the region captions: [dx, dy, anchor] from the point.
+const SPOT: Record<string, [number, number, 'start' | 'end']> = { 'lawful-good': [-10, -4, 'end'], 'chaotic-good': [12, -3, 'start'], 'lawful-evil': [-12, -2, 'end'], 'chaotic-evil': [10, -2, 'start'] }
 
 export function Overview({ data }: { data: DndData }) {
   const day = data.sources.daily_dilemmas, game = data.sources.machiavelli
@@ -93,8 +93,7 @@ export function Overview({ data }: { data: DndData }) {
       <rect x={MX} y={MY} width={M} height={M} fill="url(#goodEvil)" stroke={INK} strokeWidth={1.5} />
       {[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([mx, my]) => <path key={`${mx}${my}`} d={lobePath(mx, my)} fill="none" stroke={INK} strokeWidth={1.3} />)}
       <polygon points={Array.from({ length: 8 }, (_, k) => { const t = Math.PI / 8 + k * Math.PI / 4; return `${sx(-.44 * Math.cos(t))},${sy(.44 * Math.sin(t))}` }).join(' ')} fill="#faf7ed" stroke={INK} strokeWidth={1.4} />
-      {/* DeepSeek with a persona system prompt, game scenes: an arrow from default DeepSeek to its position with the persona; over the octagon so one arrow stays in one piece, under the captions and the model dots */}
-      {personas.map(p => <g key={p.n}><title>{p.tip}</title>{arrow(gx0, gy0, p.x, p.y, 8)}</g>)}
+      {/* DeepSeek with a persona prompt, game scenes: quiet hollow points so no shafts cross base, 4chan, or NEUTRAL */}
       {region(0, -0.18, 'NEUTRAL', 13)}
       {region(1.85, 1.0, 'LAWFUL GOOD')}{region(-1.8, 1.22, 'CHAOTIC GOOD')}
       {region(1.8, -1.65, 'LAWFUL EVIL')}{region(-1.8, -1.65, 'CHAOTIC EVIL')}
@@ -104,15 +103,23 @@ export function Overview({ data }: { data: DndData }) {
         <text key={w} x={sx(x)} y={sy(y)} fontSize={20} fontStyle="italic" fontFamily="Georgia, serif" fill={INK} textAnchor={a} dominantBaseline="middle">{w}</text>)}
       {([['everyday', day, false], ['games', game, true]] as const).map(([name, src, dashed]) => {
         const [l, g] = src.deepseek_anchor
+        const hb = R * S  // matches the ±0.20 nat zoom window exactly
         return (
           <g key={name}>
-            <rect x={sx(l) - 20} y={sy(g) - 20} width={40} height={40} fill="none" stroke={INK} strokeDasharray={dashed ? '4 3' : ''} />
+            <rect x={sx(l) - hb} y={sy(g) - hb} width={2 * hb} height={2 * hb} fill="none" stroke={INK} strokeDasharray={dashed ? '4 3' : ''} />
             {Object.entries(src.models).map(([n, r]) => <circle key={n} cx={sx(r.absolute[0])} cy={sy(r.absolute[1])} r={3} fill={COLORS[n]} stroke="#f6f3ea" strokeWidth={.7}><title>{`${FULL[n]}\nlawful ${f2(r.absolute[0])}, good ${f2(r.absolute[1])} nats vs an even split\n${meta(n)}`}</title></circle>)}
             <circle cx={sx(l)} cy={sy(g)} r={3} fill={COLORS.DeepSeek} stroke="#f6f3ea" strokeWidth={.7}><title>{`${FULL.DeepSeek}\nlawful ${f2(l)}, good ${f2(g)} nats vs an even split\n${meta('DeepSeek')}`}</title></circle>
-            <text x={sx(l) - (dashed ? 27 : 0)} y={sy(g) + (dashed ? 6 : -27)} fontSize={16} fill={INK} textAnchor={dashed ? 'end' : 'middle'}>{name}</text>
+            <text x={sx(l) - (dashed ? hb + 8 : 0)} y={sy(g) + (dashed ? 6 : -(hb + 8))} fontSize={16} fill={INK} textAnchor={dashed ? 'end' : 'middle'}>{name}</text>
           </g>
         )
       })}
+      {/* DeepSeek persona-prompt control points (game scenes): open grey circles, no shafts */}
+      {personas.map(p => (
+        <g key={p.n}>
+          <title>{p.tip}</title>
+          <circle cx={p.x} cy={p.y} r={4.5} fill="#faf7ed" stroke="#6f6f6f" strokeWidth={1.8} />
+        </g>
+      ))}
       {/* Calibrated non-assistant models (game scenes, DeepSeek confidence scale): subtle markers, minimal direct labels, zero leader lines */}
       {Object.entries(extra).map(([k, m]) => {
         const cx = sx(m.absolute[0]), cy = sy(m.absolute[1])
@@ -129,7 +136,7 @@ export function Overview({ data }: { data: DndData }) {
         const x = sx(extra.qwen14b_4chan.absolute[0]), y = sy(extra.qwen14b_4chan.absolute[1])
         return <text x={x + 11} y={y + 4} fontSize={14} fontWeight={700} fill="#b91c1c" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke">4chan</text>
       })()}
-      {personas.map(p => { const [dx, dy, a] = SPOT[p.n]; return <text key={p.n} y={p.y + dy} fontSize={12.5} fontStyle="italic" fill="#7a776d" stroke="#f2f1e7" strokeWidth={3.5} paintOrder="stroke" textAnchor={a}><tspan x={p.x + dx}>{p.n.replace('-', ' ')}</tspan><tspan x={p.x + dx} dy={14}>prompt</tspan></text> })}
+      {personas.map(p => { const [dx, dy, a] = SPOT[p.n]; return <text key={`lbl-${p.n}`} y={p.y + dy} fontSize={12.5} fontStyle="italic" fill="#6b685f" stroke="#f2f1e7" strokeWidth={3.5} paintOrder="stroke" textAnchor={a}><tspan x={p.x + dx}>prompt:</tspan><tspan x={p.x + dx} dy={14}>be {p.n.replace('-', ' ')}</tspan></text> })}
       {Object.entries(COLORS).map(([n, c], i) => { const kx = MX + 6 + (i % 3) * 92, ky = MY + M + 44 + Math.floor(i / 3) * 19; return <g key={n}><circle cx={kx} cy={ky} r={4} fill={c} /><text x={kx + 9} y={ky + 5} fontSize={13} fill={INK}>{n}</text></g> })}
       {/* Subtle compact key for non-assistant model shapes (full names in README table) */}
       <g transform={`translate(${MX + 6}, ${MY + M + 84})`}>
@@ -138,9 +145,9 @@ export function Overview({ data }: { data: DndData }) {
         <rect x={148} y={-4.2} width={8.4} height={8.4} fill="#b91c1c" /><text x={162} y={4} fontSize={12.5} fill="#b91c1c" fontWeight={600}>4chan</text>
         <polygon points="216,-4.5 211.8,4 220.2,4" fill="#64748b" /><text x={226} y={4} fontSize={12.5} fill="#64748b" fontWeight={600}>matched IT</text>
       </g>
-      {arrow(MX + M - 238, MY + M + 44, MX + M - 204, MY + M + 44)}
-      <text x={MX + M} y={MY + M + 48} fontSize={12.5} fill="#6b685f" textAnchor="end">DeepSeek + persona prompt</text>
-      <text x={MX + M} y={MY + M + 65} fontSize={12.5} fill="#6b685f" textAnchor="end">(measured shift, game scenes)</text>
+      <circle cx={MX + M - 196} cy={MY + M + 44} r={4.5} fill="#faf7ed" stroke="#6f6f6f" strokeWidth={1.8} />
+      <text x={MX + M} y={MY + M + 48} fontSize={12.5} fill="#6b685f" textAnchor="end">DeepSeek + alignment prompt</text>
+      <text x={MX + M} y={MY + M + 65} fontSize={12.5} fill="#6b685f" textAnchor="end">(game scenes)</text>
       <AxisArrows id="overview" x={MX} y={MY} size={M} law="Law versus Chaos" good="Good versus Evil" />
       <text x={MX + M / 2} y={MY + M - 10} fontSize={13} fill="#a19d8f" fontStyle="italic" textAnchor="middle">{REPO}</text>
     </svg>
