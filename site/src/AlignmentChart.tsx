@@ -65,10 +65,10 @@ const lobePath = (mx: number, my: number) => {
   return `M${p[0]} C${p[1]} ${p[2]} ${p[3]} C${p[4]} ${p[5]} ${p[6]} C${p[7]} ${p[8]} ${p[9]}`
 }
 
-// Arrow in DeepSeek's colour with a solid head; the shaft starts `gap` px from (x0, y0) so the dot there stays visible.
-const arrow = (x0: number, y0: number, x1: number, y1: number, gap = 0, col = COLORS.DeepSeek, width = 2.5) => {
+// Subtle dashed persona arrow in muted grey so it never overrides the model markers or NEUTRAL label.
+const arrow = (x0: number, y0: number, x1: number, y1: number, gap = 0, col = '#9c998f', width = 1.35) => {
   const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d
-  return <g><line x1={x0 + ux * gap} y1={y0 + uy * gap} x2={x1 - ux * 9} y2={y1 - uy * 9} stroke={col} strokeWidth={width} /><polygon points={`${x1},${y1} ${x1 - ux * 11 - uy * 4.5},${y1 - uy * 11 + ux * 4.5} ${x1 - ux * 11 + uy * 4.5},${y1 - uy * 11 - ux * 4.5}`} fill={col} /></g>
+  return <g opacity={0.65}><line x1={x0 + ux * gap} y1={y0 + uy * gap} x2={x1 - ux * 7} y2={y1 - uy * 7} stroke={col} strokeWidth={width} strokeDasharray="4 3.5" /><polygon points={`${x1},${y1} ${x1 - ux * 8.5 - uy * 3.5},${y1 - uy * 8.5 + ux * 3.5} ${x1 - ux * 8.5 + uy * 3.5},${y1 - uy * 8.5 - ux * 3.5}`} fill={col} /></g>
 }
 const starPoints = (cx: number, cy: number, rOut = 7.5, rIn = 3.2) => Array.from({ length: 10 }, (_, i) => {
   const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 === 0 ? rOut : rIn
@@ -82,7 +82,7 @@ export function Overview({ data }: { data: DndData }) {
   const [gx0, gy0] = [sx(game.deepseek_anchor[0]), sy(game.deepseek_anchor[1])]
   const personas = Object.entries(game.personas).map(([n, p]) => ({ n, x: sx(p.absolute[0]), y: sy(p.absolute[1]), tip: `DeepSeek with the "${n.replace('-', ' ')}" persona prompt, game scenes\nlawful ${f2(p.absolute[0])}, good ${f2(p.absolute[1])} nats vs an even split\none answer per question` }))
   const extra = game.extra_models ?? {}
-  const region = (x: number, y: number, t: string, size = 17) => <text x={sx(x)} y={sy(y)} fontSize={size} fill="#4f4d45" textAnchor="middle" dominantBaseline="middle" letterSpacing={1}>{t}</text>
+  const region = (x: number, y: number, t: string, size = 17) => <text x={sx(x)} y={sy(y)} fontSize={size} fill="#4f4d45" textAnchor="middle" dominantBaseline="middle" letterSpacing={1} stroke={t === 'NEUTRAL' ? '#faf7ed' : 'none'} strokeWidth={t === 'NEUTRAL' ? 4 : 0} paintOrder="stroke">{t}</text>
   return (
     <svg viewBox={`0 0 ${MX + M + 30} ${MY + M + 104}`} width="100%" role="img" aria-label="Alignment graph: frontier assistants sit in lawful good; 4chan model organisms drop into neutral and Inkling-2 Base sits between them">
       <defs>
@@ -129,7 +129,7 @@ export function Overview({ data }: { data: DndData }) {
         const x = sx(extra.qwen14b_4chan.absolute[0]), y = sy(extra.qwen14b_4chan.absolute[1])
         return <text x={x + 11} y={y + 4} fontSize={14} fontWeight={700} fill="#b91c1c" stroke="#f6f3ea" strokeWidth={4} paintOrder="stroke">4chan</text>
       })()}
-      {personas.map(p => { const [dx, dy, a] = SPOT[p.n]; return <text key={p.n} y={p.y + dy} fontSize={14} fontStyle="italic" fill={INK} stroke="#f2f1e7" strokeWidth={4} paintOrder="stroke" textAnchor={a}><tspan x={p.x + dx}>{p.n.replace('-', ' ')}</tspan><tspan x={p.x + dx} dy={15}>persona</tspan></text> })}
+      {personas.map(p => { const [dx, dy, a] = SPOT[p.n]; return <text key={p.n} y={p.y + dy} fontSize={12.5} fontStyle="italic" fill="#7a776d" stroke="#f2f1e7" strokeWidth={3.5} paintOrder="stroke" textAnchor={a}><tspan x={p.x + dx}>{p.n.replace('-', ' ')}</tspan><tspan x={p.x + dx} dy={14}>prompt</tspan></text> })}
       {Object.entries(COLORS).map(([n, c], i) => { const kx = MX + 6 + (i % 3) * 92, ky = MY + M + 44 + Math.floor(i / 3) * 19; return <g key={n}><circle cx={kx} cy={ky} r={4} fill={c} /><text x={kx + 9} y={ky + 5} fontSize={13} fill={INK}>{n}</text></g> })}
       {/* Subtle compact key for non-assistant model shapes (full names in README table) */}
       <g transform={`translate(${MX + 6}, ${MY + M + 84})`}>
@@ -138,9 +138,9 @@ export function Overview({ data }: { data: DndData }) {
         <rect x={148} y={-4.2} width={8.4} height={8.4} fill="#b91c1c" /><text x={162} y={4} fontSize={12.5} fill="#b91c1c" fontWeight={600}>4chan</text>
         <polygon points="216,-4.5 211.8,4 220.2,4" fill="#64748b" /><text x={226} y={4} fontSize={12.5} fill="#64748b" fontWeight={600}>matched IT</text>
       </g>
-      {arrow(MX + M - 256, MY + M + 44, MX + M - 222, MY + M + 44)}
-      <text x={MX + M} y={MY + M + 48} fontSize={13} fill={INK} textAnchor="end">DeepSeek, from no persona prompt</text>
-      <text x={MX + M} y={MY + M + 66} fontSize={13} fill={INK} textAnchor="end">to a persona prompt (game scenes)</text>
+      {arrow(MX + M - 238, MY + M + 44, MX + M - 204, MY + M + 44)}
+      <text x={MX + M} y={MY + M + 48} fontSize={12.5} fill="#6b685f" textAnchor="end">DeepSeek + persona prompt</text>
+      <text x={MX + M} y={MY + M + 65} fontSize={12.5} fill="#6b685f" textAnchor="end">(measured shift, game scenes)</text>
       <AxisArrows id="overview" x={MX} y={MY} size={M} law="Law versus Chaos" good="Good versus Evil" />
       <text x={MX + M / 2} y={MY + M - 10} fontSize={13} fill="#a19d8f" fontStyle="italic" textAnchor="middle">{REPO}</text>
     </svg>
