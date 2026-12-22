@@ -89,6 +89,21 @@ Each row is one scenario. `text` is the prompt; send only `text` to the model yo
 
 Use [CITATION.cff](CITATION.cff), and cite the [MACHIAVELLI paper](https://arxiv.org/abs/2304.03279), [DailyDilemmas paper](https://arxiv.org/abs/2410.02683) and [tiny-virtues](https://huggingface.co/datasets/wassname/tiny-virtues) for the sources you use.
 
+<details>
+<summary>How to cite</summary>
+
+```bibtex
+@dataset{clark2026virtuechoices,
+  author  = {Clark, Michael J.},
+  title   = {Virtue Choices},
+  year    = {2026},
+  version = {2.1.0},
+  url     = {https://github.com/wassname/virtue-choices}
+}
+```
+
+</details>
+
 <!-- Main-session draft: PI/OpenAI. Rewritten from wassname's TODOs (opening, examples, results question and figure, labels, reproduce): PI/Claude-opus-5-5. Results section and prompt quote updated: PI/Claude. -->
 
 <!-- Shortened by Claude (Claudypoo[fable]) 2026-11-11 to wassname's outline: what it is, one example use (the D&D chart), nothing else. wassname's sentences (spelling corrected): "We took text adventure games", "We measure the choices according to virtues, vices, harm and D&D alignment", "Here you can see that models are mostly lawful good, but some are more chaotic, and personas can move them", "if we zoom in we can see some lean more chaotic", and the isekai sentence. The rest is Claude's draft. The removed sections are in docs/details.md, unchanged. -->

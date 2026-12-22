@@ -7,6 +7,7 @@ authors:
   - family-names: Clark
     given-names: Michael J.
     alias: wassname
+    orcid: "https://orcid.org/0009-0008-9023-8720"
 repository-code: "https://github.com/wassname/virtue-choices"
 url: "https://huggingface.co/datasets/wassname/virtue-choices"
 version: "2.1.0"
